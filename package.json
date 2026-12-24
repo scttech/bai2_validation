@@ -1,0 +1,453 @@
+{
+  "name": "bai2-validator",
+  "displayName": "BAI2 File Validator & Viewer",
+  "description": "Validate, visualize, and get metrics on BAI2 cash management balance reporting files directly in VS Code.",
+  "version": "0.1.0",
+  "publisher": "local-dev",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters",
+    "Visualization",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "bai2",
+    "bai",
+    "bank statement",
+    "cash management",
+    "reconciliation",
+    "validation"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:bai2"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "bai2",
+        "aliases": [
+          "BAI2",
+          "BAI"
+        ],
+        "extensions": [
+          ".bai",
+          ".bai2"
+        ],
+        "firstLine": "^01,[^,/]*,[^,/]*,\\d{6},",
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./media/icon.png",
+          "dark": "./media/icon.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "bai2",
+        "scopeName": "source.bai2",
+        "path": "./syntaxes/bai2.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[bai2]": {
+        "editor.semanticHighlighting.enabled": true,
+        "editor.wordWrap": "off",
+        "files.trimTrailingWhitespace": false,
+        "files.insertFinalNewline": false,
+        "files.trimFinalNewlines": false
+      }
+    },
+    "commands": [
+      {
+        "command": "bai2.openPreview",
+        "title": "Open Preview to the Side",
+        "category": "BAI2",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "bai2.showMetrics",
+        "title": "Show Metrics",
+        "category": "BAI2",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "bai2.revalidate",
+        "title": "Re-validate Current File",
+        "category": "BAI2"
+      },
+      {
+        "command": "bai2.recalculateControls",
+        "title": "Recalculate Control Totals & Counts",
+        "category": "BAI2"
+      },
+      {
+        "command": "bai2.exportCsv",
+        "title": "Export Transactions to CSV",
+        "category": "BAI2"
+      },
+      {
+        "command": "bai2.exportJson",
+        "title": "Export File to JSON",
+        "category": "BAI2"
+      },
+      {
+        "command": "bai2.openSettings",
+        "title": "Open Configuration",
+        "category": "BAI2",
+        "icon": "$(gear)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "bai2.openPreview",
+          "when": "editorLangId == bai2",
+          "group": "navigation@1"
+        },
+        {
+          "command": "bai2.showMetrics",
+          "when": "editorLangId == bai2",
+          "group": "navigation@2"
+        },
+        {
+          "command": "bai2.openSettings",
+          "when": "editorLangId == bai2",
+          "group": "navigation@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "bai2.openPreview",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.showMetrics",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.revalidate",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.recalculateControls",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.exportCsv",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.exportJson",
+          "when": "editorLangId == bai2"
+        },
+        {
+          "command": "bai2.openSettings"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "BAI2 Validator",
+      "properties": {
+        "bai2Validation.validateOnType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Validate while typing. When off, files are validated on open and save."
+        },
+        "bai2Validation.maskSensitiveData": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mask account numbers (and long digit runs in references and text) in the preview, metrics and exports. The editor always shows the real file."
+        },
+        "bai2Validation.preview.maxEntries": {
+          "type": "number",
+          "default": 500,
+          "minimum": 50,
+          "description": "Maximum transaction rows rendered in the preview before it truncates (metrics always cover the whole file)."
+        },
+        "bai2Validation.typeCodes": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Names for bank-specific type codes, e.g. { \"921\": \"Lockbox sweep credit\" }."
+        },
+        "bai2Validation.severityOverrides": {
+          "type": "object",
+          "default": {},
+          "description": "Override the severity of a rule by code, e.g. { \"BAI004\": \"off\", \"BAI854\": \"error\" }. Values: error, warning, information, hint, off.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "information",
+              "hint",
+              "off"
+            ]
+          }
+        },
+        "bai2Validation.rules": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": false,
+          "properties": {
+            "maxTransactionAmount": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Maximum amount of one transaction, in major units. [BAI901]"
+            },
+            "maxAccountCreditTotal": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Maximum transaction credits in one account. [BAI902]"
+            },
+            "maxAccountDebitTotal": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Maximum transaction debits in one account. [BAI902]"
+            },
+            "maxTransactionsPerAccount": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Maximum transactions in an account. [BAI903]"
+            },
+            "minClosingAvailable": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Warn when Closing Available (045) is below this. [BAI904]"
+            },
+            "allowedTypeCodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "If non-empty, only these type codes are allowed. [BAI905]"
+            },
+            "blockedTypeCodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Type codes that must not appear. [BAI906]"
+            },
+            "allowedCurrencies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "If non-empty, only these currencies are allowed. [BAI907]"
+            },
+            "allowedAccounts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "If non-empty, accounts outside this list are reported. [BAI908]"
+            },
+            "requiredTypeCodes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Type codes every account must report. [BAI909]"
+            },
+            "requiredSenderId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Required Sender Identification. [BAI910]"
+            },
+            "requiredReceiverId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Required Receiver Identification. [BAI911]"
+            },
+            "requireBankReference": {
+              "type": "boolean",
+              "description": "Every transaction needs a bank reference. [BAI912]"
+            },
+            "flagDuplicateTransactions": {
+              "type": "boolean",
+              "description": "Report transactions with the same type, amount and references in an account. [BAI913]"
+            }
+          },
+          "description": "Custom business rules checked in addition to the BAI2 rules. Violations are reported as BAI9xx."
+        },
+        "bai2Validation.rulesByFile": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "Rule profiles chosen by file name. Every profile whose `pattern` matches the file is layered over `#bai2Validation.rules#` in order (later profiles win, key by key). Use `null`, an empty list or `false` to switch a base rule off for matching files.",
+          "items": {
+            "type": "object",
+            "required": [
+              "pattern"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Label shown in the preview and status bar."
+              },
+              "pattern": {
+                "type": "string",
+                "description": "Glob matched against the file name, e.g. lockbox-*.bai. If it contains a slash it is matched against the end of the full path. Case-insensitive."
+              },
+              "inherit": {
+                "type": "boolean",
+                "default": true,
+                "description": "When false, everything applied so far is discarded and only this profile is used."
+              },
+              "rules": {
+                "type": "object",
+                "default": {},
+                "additionalProperties": false,
+                "properties": {
+                  "maxTransactionAmount": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Maximum amount of one transaction, in major units. [BAI901]"
+                  },
+                  "maxAccountCreditTotal": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Maximum transaction credits in one account. [BAI902]"
+                  },
+                  "maxAccountDebitTotal": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Maximum transaction debits in one account. [BAI902]"
+                  },
+                  "maxTransactionsPerAccount": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Maximum transactions in an account. [BAI903]"
+                  },
+                  "minClosingAvailable": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Warn when Closing Available (045) is below this. [BAI904]"
+                  },
+                  "allowedTypeCodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "If non-empty, only these type codes are allowed. [BAI905]"
+                  },
+                  "blockedTypeCodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Type codes that must not appear. [BAI906]"
+                  },
+                  "allowedCurrencies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "If non-empty, only these currencies are allowed. [BAI907]"
+                  },
+                  "allowedAccounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "If non-empty, accounts outside this list are reported. [BAI908]"
+                  },
+                  "requiredTypeCodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Type codes every account must report. [BAI909]"
+                  },
+                  "requiredSenderId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Required Sender Identification. [BAI910]"
+                  },
+                  "requiredReceiverId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Required Receiver Identification. [BAI911]"
+                  },
+                  "requireBankReference": {
+                    "type": "boolean",
+                    "description": "Every transaction needs a bank reference. [BAI912]"
+                  },
+                  "flagDuplicateTransactions": {
+                    "type": "boolean",
+                    "description": "Report transactions with the same type, amount and references in an account. [BAI913]"
+                  }
+                },
+                "description": "Same keys as bai2Validation.rules."
+              },
+              "severityOverrides": {
+                "type": "object",
+                "default": {},
+                "description": "Override the severity of a rule by code, e.g. { \"BAI004\": \"off\", \"BAI854\": \"error\" }. Values: error, warning, information, hint, off.",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "warning",
+                    "information",
+                    "hint",
+                    "off"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/",
+    "package": "npm run compile && vsce package --allow-missing-repository --baseContentUrl https://example.com/REPLACE-WITH-REPO/raw/main --baseImagesUrl https://example.com/REPLACE-WITH-REPO/raw/main",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.5.0"
+  }
+}

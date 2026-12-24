@@ -1,0 +1,80 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BAI2",
+  "scopeName": "source.bai2",
+  "comment": "Base colouring by record code. Field-level colouring is provided by the extension's semantic token provider.",
+  "patterns": [
+    {
+      "name": "meta.record.file-header.bai2",
+      "match": "^(01)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "markup.heading.file-header.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.group-header.bai2",
+      "match": "^(02)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.section.group-header.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.account.bai2",
+      "match": "^(03)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.type.account.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.transaction.bai2",
+      "match": "^(16)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "string.unquoted.transaction.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.continuation.bai2",
+      "match": "^(88)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "comment.continuation.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.account-trailer.bai2",
+      "match": "^(49)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.type.account-trailer.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.group-trailer.bai2",
+      "match": "^(98)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.section.group-trailer.bai2"
+        }
+      }
+    },
+    {
+      "name": "meta.record.file-trailer.bai2",
+      "match": "^(99)(?=[,/]|$)",
+      "captures": {
+        "1": {
+          "name": "markup.heading.file-trailer.bai2"
+        }
+      }
+    }
+  ]
+}

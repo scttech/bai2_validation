@@ -1,0 +1,8 @@
+.vscode/**
+src/**
+samples/**
+out/test/**
+**/*.map
+tsconfig.json
+BAI2 Validation Bank Icon.png
+scripts/**
